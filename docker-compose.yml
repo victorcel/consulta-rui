@@ -89,5 +89,8 @@ networks:
   dokploy-network:
     external: true
 
+# External with a fixed name so Dokploy (own compose project name) reuses the existing analytics data.
 volumes:
   umami-db-data:
+    external: true
+    name: consulta-rui_umami-db-data
