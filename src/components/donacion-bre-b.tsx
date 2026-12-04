@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect } from 'react';
-import { Download, Heart } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Copy, Download, Heart } from 'lucide-react';
 import { track } from '@/lib/analytics';
 
 const QR_SRC = '/bre-b-qr.png';
+const LLAVE = '@vbarrera';
 const MONTOS = ['$1.000', '$2.000', '$5.000'];
 
 /* El QR va sobre fondo blanco con margen: en el tema oscuro necesita contraste para escanearse. */
@@ -18,6 +19,36 @@ function Qr({ className, lazy }: { className: string; lazy?: boolean }) {
       loading={lazy ? 'lazy' : undefined}
       className={`rounded-xl bg-white p-3 ${className}`}
     />
+  );
+}
+
+/* Desde el celular no se puede escanear la propia pantalla: se copia la llave. */
+function Llave({ variant }: { variant: string }) {
+  const [copiada, setCopiada] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        // Si el navegador niega el portapapeles, la llave queda seleccionable a mano.
+        try {
+          await navigator.clipboard.writeText(LLAVE);
+        } catch {
+          return;
+        }
+        track('donacion_llave_copiar', { variant });
+        setCopiada(true);
+        setTimeout(() => setCopiada(false), 2000);
+      }}
+      className="inline-flex items-center gap-2 rounded-md bg-gradient-to-r from-[#06b6d4] to-[#0891b2] px-4 py-2 text-sm font-semibold text-white hover:from-[#22d3ee] hover:to-[#06b6d4] transition-colors"
+    >
+      <span>
+        Llave Bre-B: <span className="select-all">{LLAVE}</span>
+      </span>
+      {copiada ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+      <span aria-live="polite" className="text-xs">
+        {copiada ? '¡Copiada!' : 'Copiar'}
+      </span>
+    </button>
   );
 }
 
@@ -87,10 +118,11 @@ export function DonacionBreB({
           Apoya el proyecto desde $1.000
         </summary>
         <div className="mt-3 flex flex-col items-center gap-3">
+          <Llave variant={variant} />
           <Qr lazy className="w-48" />
           <p className="text-xs text-[#94a3b8] leading-relaxed">
-            Aporte voluntario por Bre-B. Escanéalo con tu celular o descárgalo y
-            súbelo desde la app de tu banco.
+            Aporte voluntario por Bre-B. Copia la llave y pégala en la app de tu
+            banco, o escanea el QR.
           </p>
           <Descargar variant={variant} />
         </div>
@@ -144,15 +176,18 @@ export function DonacionBreB({
           </div>
           <p className="text-xs text-[#94a3b8] leading-relaxed">
             <span className="sm:hidden">
-              Desde el celular: descarga el QR y en tu app bancaria elige pagar con
-              QR desde la galería.
+              Desde el celular: copia la llave y pégala en la sección Bre-B de tu
+              app bancaria.
             </span>
             <span className="hidden sm:inline">
-              Escanéalo con la cámara o la app de tu banco e ingresa el valor que
-              quieras.
+              Escanéalo con la cámara o la app de tu banco, o usa la llave, e
+              ingresa el valor que quieras.
             </span>
           </p>
-          <Descargar variant={variant} />
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+            <Llave variant={variant} />
+            <Descargar variant={variant} />
+          </div>
           <p className="text-[11px] text-[#64748b]">
             Aporte voluntario: no es requisito para consultar ni para tu certificado.
           </p>
