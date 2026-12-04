@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Shield } from 'lucide-react';
 import { PAGINAS } from '@/lib/site';
+import { DonacionBreB } from '@/components/donacion-bre-b';
 
 /**
  * Marco visual compartido por las páginas de contenido (fondo, header y footer).
@@ -80,6 +81,7 @@ export function SiteFooter() {
           </Link>
         ))}
       </nav>
+      <DonacionBreB variant="footer" />
       <div className="max-w-3xl mx-auto flex items-center justify-center gap-1.5 text-xs text-[#475569]">
         <span>Desarrollado por</span>
         <a

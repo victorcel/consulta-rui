@@ -30,6 +30,7 @@ import { CAMPO_NIVEL_RUI_EXACTO, CAMPO_NIVEL_RUI_AMPLIO } from '@/lib/rui-fields
 import { FAQ_RUI } from '@/lib/rui-faq';
 import { PAGINAS } from '@/lib/site';
 import { SiteFooter } from '@/components/site-shell';
+import { DonacionBreB } from '@/components/donacion-bre-b';
 import { homeJsonLd } from '@/lib/home-schema';
 
 // Resumen de los cuatro grupos del RUI. Se muestra como contenido indexable:
@@ -107,6 +108,7 @@ export default function Home() {
   const [docType, setDocType] = useState('3');
   const [docNumber, setDocNumber] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [cargaOculta, setCargaOculta] = useState(false);
   const [parsedFields, setParsedFields] = useState<RUIField[]>([]);
   const [nivelInfo, setNivelInfo] = useState<NivelRuiInfo | null>(null);
   const [hasError, setHasError] = useState(false);
@@ -289,6 +291,7 @@ export default function Home() {
       const t0 = Date.now();
       track('consulta_enviada', { tipo_doc: docType, intento });
       setIsLoading(true);
+      setCargaOculta(false);
       setParsedFields([]);
       setNivelInfo(null);
       setHasError(false);
@@ -520,6 +523,13 @@ export default function Home() {
               </form>
             </CardContent>
           </Card>
+
+          {/* Quien cierra el modal sin ver el QR lo encuentra aquí, justo bajo el formulario */}
+          {!isResultOpen && !hasError && parsedFields.length > 0 && (
+            <div className="mt-6">
+              <DonacionBreB variant="pagina" grupo={nivelInfo?.grupo} />
+            </div>
+          )}
 
           {/* Trust indicators */}
           <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6">
@@ -764,6 +774,31 @@ export default function Home() {
           </section>
         </div>
 
+        {/* Modal de espera: el DNP puede tardar y la persona está mirando la pantalla.
+            Se cierra solo cuando llega la respuesta y deja paso al modal de resultados. */}
+        <Dialog
+          open={isLoading && !cargaOculta}
+          onOpenChange={(abierto) => {
+            if (!abierto) {
+              setCargaOculta(true);
+              track('donacion_modal_carga_cerrado');
+            }
+          }}
+        >
+          <DialogContent className="bg-[#0c1120] border-[#1e293b] text-[#e2e8f0] max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-base text-[#e2e8f0]">
+                <Loader2 className="w-5 h-5 animate-spin text-[#22d3ee]" />
+                Consultando tu documento...
+              </DialogTitle>
+              <DialogDescription className="text-[#94a3b8]">
+                Puede tardar unos segundos. Tu resultado aparecerá aquí automáticamente.
+              </DialogDescription>
+            </DialogHeader>
+            <DonacionBreB variant="cargando" />
+          </DialogContent>
+        </Dialog>
+
         {/* Results Modal */}
         <Dialog open={isResultOpen} onOpenChange={setIsResultOpen}>
           <DialogContent className="bg-[#0c1120] border-[#1e293b] text-[#e2e8f0] max-w-2xl max-h-[85vh] overflow-y-auto">
@@ -832,6 +867,8 @@ export default function Home() {
                   ))}
                 </div>
 
+                <DonacionBreB variant="resultado" grupo={nivelInfo?.grupo} />
+
                 <div>
                   <p className="text-xs font-medium text-[#e2e8f0] mb-2">¿Y ahora qué?</p>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -862,6 +899,8 @@ export default function Home() {
                       ))}
                   </div>
                 </div>
+
+                <DonacionBreB variant="barra" />
               </>
             ) : hasError ? (
               <>
